@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بنك أسئلة الفيزياء النظرية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">Φ</div>
+        <div>
+          <h1>بنك أسئلة الفيزياء النظرية</h1>
+          <p>منصتك الشاملة لتنظيم وحفظ ومراجعة الأسئلة النظرية</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="btnAddQuestion">+ إضافة سؤال</button>
+        <button class="btn" id="btnFlashcards">وضع المراجعة</button>
+        <button class="btn" id="btnExport">تصدير JSON</button>
+        <button class="btn" id="btnImport">استيراد</button>
+        <input type="file" id="fileImport" accept=".json" hidden />
+        <button class="btn" id="btnPrint">طباعة</button>
+        <button class="btn" id="btnTheme" title="تبديل المظهر">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stats-grid" aria-label="إحصائيات المراجعة">
+      <div class="stat-card">
+        <div class="stat-label">إجمالي الأسئلة</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">تمت مراجعتها</div>
+        <div class="stat-value" id="statMastered" style="color: var(--success);">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">المفضلة / المهمة</div>
+        <div class="stat-value" id="statBookmarked" style="color: var(--warning);">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">نسبة الإنجاز</div>
+        <div class="stat-value" id="statPercent">0%</div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progressBar" style="width: 0%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="controls-panel" aria-label="البحث والتصفية">
+      <div class="search-row">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="ابحث في الأسئلة أو الإجابات أو القوانين..."
+        />
+        <select id="filterType" class="select-input" aria-label="نوع السؤال">
+          <option value="all">كل الأنواع</option>
+          <option value="تعليل">تعليل / فسر علمياً</option>
+          <option value="تعريف">تعريفات ومفاهيم</option>
+          <option value="قانون">قوانين ومبادئ</option>
+          <option value="مقارنة">مقارنات</option>
+          <option value="ماذا يحدث">ماذا يحدث عند...</option>
+        </select>
+        <select id="filterDiff" class="select-input" aria-label="مستوى الصعوبة">
+          <option value="all">كل المستويات</option>
+          <option value="سهل">سهل</option>
+          <option value="متوسط">متوسط</option>
+          <option value="متقدم">متقدم</option>
+        </select>
+        <select id="filterStatus" class="select-input" aria-label="حالة المراجعة">
+          <option value="all">كل الحالات</option>
+          <option value="unmastered">تحتاج مراجعة</option>
+          <option value="mastered">تمت مراجعتها</option>
+          <option value="bookmarked">المفضلة فقط</option>
+        </select>
+      </div>
+
+      <div class="branch-pills" id="branchPills">
+        <button class="pill active" data-branch="all">الكل</button>
+        <button class="pill" data-branch="الميكانيكا">الميكانيكا</button>
+        <button class="pill" data-branch="الكهرباء والمغناطيسية">الكهرباء والمغناطيسية</button>
+        <button class="pill" data-branch="الموجات والبصريات">الموجات والبصريات</button>
+        <button class="pill" data-branch="الديناميكا الحرارية">الديناميكا الحرارية</button>
+        <button class="pill" data-branch="الفيزياء الحديثة والنووية">الفيزياء الحديثة والنووية</button>
+      </div>
+
+      <div class="toolbar-row">
+        <span class="results-count" id="resultsCount">عرض 0 سؤال</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnToggleAllAnswers">إظهار جميع الإجابات</button>
+          <button class="btn btn-sm btn-ghost" id="btnResetFilters">إعادة ضبط الفلاتر</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="questions-list" id="questionsList" aria-live="polite"></section>
+  </main>
+
+  <!-- Add / Edit Question Modal -->
+  <div class="modal-backdrop" id="questionModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">إضافة سؤال نظري جديد</h2>
+        <button class="btn btn-ghost btn-sm" id="btnCloseModal" aria-label="إغلاق">✕</button>
+      </div>
+      <form id="questionForm">
+        <input type="hidden" id="editId" />
+        <div class="form-error" id="formError">يرجى تعبئة نص السؤال والإجابة النموذجية.</div>
+
+        <div class="form-group">
+          <label for="inputQuestion">نص السؤال النظري *</label>
+          <textarea id="inputQuestion" class="form-control" placeholder="مثال: علل: تزداد مقاومة الموصل الفلزي بارتفاع درجة حرارته؟"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="inputAnswer">الإجابة النموذجية *</label>
+          <textarea id="inputAnswer" class="form-control" placeholder="اكتب التفسير أو الإجابة العلمية الكاملة هنا..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="inputBranch">القسم الفيزيائي</label>
+            <select id="inputBranch" class="form-control">
+              <option value="الميكانيكا">الميكانيكا</option>
+              <option value="الكهرباء والمغناطيسية">الكهرباء والمغناطيسية</option>
+              <option value="الموجات والبصريات">الموجات والبصريات</option>
+              <option value="الديناميكا الحرارية">الديناميكا الحرارية</option>
+              <option value="الفيزياء الحديثة والنووية">الفيزياء الحديثة والنووية</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="inputType">نوع السؤال</label>
+            <select id="inputType" class="form-control">
+              <option value="تعليل">تعليل</option>
+              <option value="تعريف">تعريف</option>
+              <option value="قانون">قانون</option>
+              <option value="مقارنة">مقارنة</option>
+              <option value="ماذا يحدث">ماذا يحدث</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="inputDifficulty">الصعوبة</label>
+            <select id="inputDifficulty" class="form-control">
+              <option value="سهل">سهل</option>
+              <option value="متوسط" selected>متوسط</option>
+              <option value="متقدم">متقدم</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="inputFormula">القانون أو العلاقة الرياضية المرتبطة (اختياري)</label>
+          <input type="text" id="inputFormula" class="form-control" dir="ltr" placeholder="e.g., F = m · a  or  E = h · f" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn" id="btnCancelModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ السؤال</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+    <div class="modal" style="max-width: 420px;">
+      <div class="modal-header">
+        <h2 id="deleteTitle">تأكيد حذف السؤال</h2>
+        <button class="btn btn-ghost btn-sm" id="btnCloseDelete" aria-label="إغلاق">✕</button>
+      </div>
+      <p style="color: var(--text-muted); font-size: 0.94rem;">هل أنت متأكد من حذف هذا السؤال من بنك الأسئلة؟ لا يمكن التراجع عن هذا الإجراء.</p>
+      <div class="modal-actions">
+        <button class="btn" id="btnCancelDelete">إلغاء</button>
+        <button class="btn btn-danger" id="btnConfirmDelete">حذف نهائياً</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flashcard Modal -->
+  <div class="modal-backdrop" id="flashcardModal" role="dialog" aria-modal="true" aria-labelledby="fcTitle">
+    <div class="modal" style="max-width: 640px;">
+      <div class="modal-header">
+        <h2 id="fcTitle">وضع المراجعة السريعة (<span id="fcCounter">1 / 1</span>)</h2>
+        <button class="btn btn-ghost btn-sm" id="btnCloseFc" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="flashcard-stage">
+        <div class="badges" style="justify-content:center;" id="fcBadges"></div>
+        <div class="flashcard-q" id="fcQuestion"></div>
+        <div class="flashcard-a" id="fcAnswerWrap" style="display:none;">
+          <div id="fcAnswer"></div>
+          <div class="q-formula" id="fcFormula" style="display:none;"></div>
+        </div>
+        <div>
+          <button class="btn btn-primary" id="btnFcReveal">إظهار الإجابة</button>
+        </div>
+      </div>
+      <div class="flashcard-nav">
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm" id="btnFcPrev">السابق</button>
+          <button class="btn btn-sm" id="btnFcNext">التالي</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm" id="btnFcBookmark">★ مفضلة</button>
+          <button class="btn btn-sm btn-success" id="btnFcMaster">✓ فهمت السؤال</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="questions-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
