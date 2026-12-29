@@ -16,7 +16,7 @@
         <div class="brand-icon">Φ</div>
         <div>
           <h1>بنك أسئلة الفيزياء النظرية</h1>
-          <p>مرتّبة حسب الدروس مع الاستنتاجات والعلاقات الرياضية</p>
+          <p>اكتب إجابتك بنفسك وقارنها بالإجابة النموذجية</p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -185,12 +185,20 @@
       <div class="flashcard-stage">
         <div class="badges" style="justify-content:center;" id="fcBadges"></div>
         <div class="flashcard-q" id="fcQuestion"></div>
+        <div class="user-answer-wrap" style="text-align:right;">
+          <div class="user-answer-header">
+            <label for="fcUserAnswer">إجابتك للتجربة:</label>
+            <button type="button" class="clear-answer-btn" id="btnFcClearAnswer">مسح إجابتي</button>
+          </div>
+          <textarea id="fcUserAnswer" class="user-answer-input" placeholder="اكتب إجابتك هنا قبل عرض الإجابة النموذجية..."></textarea>
+        </div>
         <div class="flashcard-a" id="fcAnswerWrap" style="display:none;">
+          <span class="answer-label">الإجابة النموذجية:</span>
           <div id="fcAnswer"></div>
           <div class="q-formula" id="fcFormula" style="display:none;"></div>
         </div>
         <div>
-          <button class="btn btn-primary" id="btnFcReveal">إظهار الإجابة</button>
+          <button class="btn btn-primary" id="btnFcReveal">إظهار الإجابة النموذجية للمقارنة</button>
         </div>
       </div>
       <div class="flashcard-nav">

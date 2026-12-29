@@ -1,8 +1,10 @@
 const STORAGE_KEY = 'physics_theory_bank_v2';
+const USER_ANSWERS_KEY = 'physics_theory_user_answers_v1';
 const THEME_KEY = 'physics_theory_theme_v1';
 
 let state = {
   questions: [],
+  userAnswers: {},
   search: '',
   branch: 'all',
   type: 'all',
@@ -31,9 +33,21 @@ function loadQuestions() {
 }
 
 function saveQuestions() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.questions)); } catch (e) {}
+}
+
+function loadUserAnswers() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.questions));
+    const raw = localStorage.getItem(USER_ANSWERS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') state.userAnswers = parsed;
+    }
   } catch (e) {}
+}
+
+function saveUserAnswers() {
+  try { localStorage.setItem(USER_ANSWERS_KEY, JSON.stringify(state.userAnswers)); } catch (e) {}
 }
 
 function loadTheme() {
@@ -127,6 +141,7 @@ function renderQuestions() {
 
   container.innerHTML = list.map(item => {
     const isVisible = state.allAnswersVisible || state.expandedIds.has(item.id);
+    const userAns = state.userAnswers[item.id] || '';
     return `
       <article class="q-card ${item.mastered ? 'mastered' : ''}" data-id="${escapeHtml(item.id)}">
         <div class="q-meta">
@@ -146,14 +161,27 @@ function renderQuestions() {
         ${item.given ? `<div class="q-given">${escapeHtml(item.given)}</div>` : ''}
         <div class="q-title">${escapeHtml(item.question)}</div>
 
+        <div class="user-answer-wrap">
+          <div class="user-answer-header">
+            <span>اكتب إجابتك لتختبر نفسك:</span>
+            ${userAns ? `<button type="button" class="clear-answer-btn" data-action="clear-user-answer">مسح</button>` : ''}
+          </div>
+          <textarea
+            class="user-answer-input"
+            data-role="user-answer"
+            placeholder="اكتب جوابك أو خطوات الاستنتاج هنا ثم قارنها بالإجابة النموذجية..."
+          >${escapeHtml(userAns)}</textarea>
+        </div>
+
         <div class="q-answer-box ${isVisible ? 'visible' : ''}">
+          <span class="answer-label">الإجابة النموذجية:</span>
           <div>${escapeHtml(item.answer)}</div>
           ${item.formula ? `<div class="q-formula">${escapeHtml(item.formula)}</div>` : ''}
         </div>
 
         <div class="q-footer">
           <button class="btn btn-sm" data-action="toggle-answer">
-            ${isVisible ? 'إخفاء الإجابة' : 'عرض الإجابة والاستنتاج'}
+            ${isVisible ? 'إخفاء الإجابة' : 'عرض الإجابة والمقارنة'}
           </button>
           <span style="font-size:0.78rem; color: var(--text-muted);">
             ${item.mastered ? 'تمت المراجعة ✓' : 'قيد المراجعة'}
@@ -214,6 +242,7 @@ function renderFlashcard() {
     <span class="badge ${diffClass(item.difficulty)}">${escapeHtml(item.difficulty)}</span>
   `;
   document.getElementById('fcQuestion').textContent = item.given ? `${item.question}\n\n${item.given}` : item.question;
+  document.getElementById('fcUserAnswer').value = state.userAnswers[item.id] || '';
   document.getElementById('fcAnswer').textContent = item.answer;
   const formulaEl = document.getElementById('fcFormula');
   if (item.formula) {
@@ -223,7 +252,7 @@ function renderFlashcard() {
     formulaEl.style.display = 'none';
   }
   document.getElementById('fcAnswerWrap').style.display = state.fcRevealed ? 'block' : 'none';
-  document.getElementById('btnFcReveal').textContent = state.fcRevealed ? 'إخفاء الإجابة' : 'إظهار الإجابة';
+  document.getElementById('btnFcReveal').textContent = state.fcRevealed ? 'إخفاء الإجابة النموذجية' : 'إظهار الإجابة النموذجية للمقارنة';
   document.getElementById('btnFcBookmark').textContent = item.bookmarked ? '★ في المفضلة' : '☆ إضافة للمفضلة';
   document.getElementById('btnFcMaster').textContent = item.mastered ? '✓ تمت المراجعة' : '✓ فهمت السؤال';
 }
@@ -265,6 +294,17 @@ document.getElementById('btnResetFilters').addEventListener('click', () => {
   renderQuestions();
 });
 
+document.getElementById('questionsList').addEventListener('input', e => {
+  if (e.target.dataset.role !== 'user-answer') return;
+  const card = e.target.closest('.q-card');
+  if (!card) return;
+  const id = card.dataset.id;
+  const val = e.target.value;
+  if (val) state.userAnswers[id] = val;
+  else delete state.userAnswers[id];
+  saveUserAnswers();
+});
+
 document.getElementById('questionsList').addEventListener('click', e => {
   const actionBtn = e.target.closest('[data-action]');
   if (!actionBtn) return;
@@ -278,6 +318,10 @@ document.getElementById('questionsList').addEventListener('click', e => {
   if (action === 'toggle-answer') {
     if (state.expandedIds.has(id)) state.expandedIds.delete(id);
     else state.expandedIds.add(id);
+    renderQuestions();
+  } else if (action === 'clear-user-answer') {
+    delete state.userAnswers[id];
+    saveUserAnswers();
     renderQuestions();
   } else if (action === 'bookmark') {
     item.bookmarked = !item.bookmarked;
@@ -345,7 +389,9 @@ document.getElementById('btnCancelDelete').addEventListener('click', closeDelete
 document.getElementById('btnConfirmDelete').addEventListener('click', () => {
   if (state.deleteTargetId) {
     state.questions = state.questions.filter(q => q.id !== state.deleteTargetId);
+    delete state.userAnswers[state.deleteTargetId];
     saveQuestions();
+    saveUserAnswers();
     renderQuestions();
     showToast('تم حذف السؤال');
   }
@@ -354,6 +400,21 @@ document.getElementById('btnConfirmDelete').addEventListener('click', () => {
 
 document.getElementById('btnFlashcards').addEventListener('click', openFlashcards);
 document.getElementById('btnCloseFc').addEventListener('click', closeFlashcards);
+document.getElementById('fcUserAnswer').addEventListener('input', e => {
+  const item = state.fcList[state.fcIndex];
+  if (!item) return;
+  const val = e.target.value;
+  if (val) state.userAnswers[item.id] = val;
+  else delete state.userAnswers[item.id];
+  saveUserAnswers();
+});
+document.getElementById('btnFcClearAnswer').addEventListener('click', () => {
+  const item = state.fcList[state.fcIndex];
+  if (!item) return;
+  delete state.userAnswers[item.id];
+  saveUserAnswers();
+  document.getElementById('fcUserAnswer').value = '';
+});
 document.getElementById('btnFcReveal').addEventListener('click', () => { state.fcRevealed = !state.fcRevealed; renderFlashcard(); });
 document.getElementById('btnFcNext').addEventListener('click', () => {
   if (state.fcList.length === 0) return;
@@ -449,4 +510,5 @@ document.getElementById('btnTheme').addEventListener('click', () => {
 
 loadTheme();
 loadQuestions();
+loadUserAnswers();
 renderQuestions();
