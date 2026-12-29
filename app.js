@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'physics_theory_bank_v1';
+const STORAGE_KEY = 'physics_theory_bank_v2';
 const THEME_KEY = 'physics_theory_theme_v1';
 
 let state = {
@@ -39,19 +39,14 @@ function saveQuestions() {
 function loadTheme() {
   try {
     const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'dark' || saved === 'light') {
-      applyTheme(saved);
-    }
+    if (saved === 'dark' || saved === 'light') applyTheme(saved);
   } catch (e) {}
 }
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
-  const btn = document.getElementById('btnTheme');
-  btn.textContent = theme === 'dark' ? '☀️' : '🌙';
-  try {
-    localStorage.setItem(THEME_KEY, theme);
-  } catch (e) {}
+  document.getElementById('btnTheme').textContent = theme === 'dark' ? '☀️' : '🌙';
+  try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
 }
 
 function showToast(msg) {
@@ -70,6 +65,13 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function renderBranchPills() {
+  const branches = Array.from(new Set(state.questions.map(q => q.branch)));
+  const pillsEl = document.getElementById('branchPills');
+  pillsEl.innerHTML = `<button class="pill ${state.branch === 'all' ? 'active' : ''}" data-branch="all">كل الدروس</button>` +
+    branches.map(b => `<button class="pill ${state.branch === b ? 'active' : ''}" data-branch="${escapeHtml(b)}">${escapeHtml(b)}</button>`).join('');
+}
+
 function getFilteredQuestions() {
   const q = state.search.trim().toLowerCase();
   return state.questions.filter(item => {
@@ -80,7 +82,7 @@ function getFilteredQuestions() {
     if (state.status === 'unmastered' && item.mastered) return false;
     if (state.status === 'bookmarked' && !item.bookmarked) return false;
     if (q) {
-      const hay = (item.question + ' ' + item.answer + ' ' + (item.formula || '') + ' ' + item.branch + ' ' + item.type).toLowerCase();
+      const hay = (item.question + ' ' + item.answer + ' ' + (item.formula || '') + ' ' + (item.given || '') + ' ' + item.branch + ' ' + item.type).toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -108,6 +110,7 @@ function diffClass(diff) {
 
 function renderQuestions() {
   renderStats();
+  renderBranchPills();
   const list = getFilteredQuestions();
   const container = document.getElementById('questionsList');
   document.getElementById('resultsCount').textContent = `عرض ${list.length} من أصل ${state.questions.length} سؤال`;
@@ -140,6 +143,7 @@ function renderQuestions() {
           </div>
         </div>
 
+        ${item.given ? `<div class="q-given">${escapeHtml(item.given)}</div>` : ''}
         <div class="q-title">${escapeHtml(item.question)}</div>
 
         <div class="q-answer-box ${isVisible ? 'visible' : ''}">
@@ -149,7 +153,7 @@ function renderQuestions() {
 
         <div class="q-footer">
           <button class="btn btn-sm" data-action="toggle-answer">
-            ${isVisible ? 'إخفاء الإجابة' : 'عرض الإجابة النموذجية'}
+            ${isVisible ? 'إخفاء الإجابة' : 'عرض الإجابة والاستنتاج'}
           </button>
           <span style="font-size:0.78rem; color: var(--text-muted);">
             ${item.mastered ? 'تمت المراجعة ✓' : 'قيد المراجعة'}
@@ -183,19 +187,9 @@ function openQuestionModal(item = null) {
   document.getElementById('inputQuestion').focus();
 }
 
-function closeQuestionModal() {
-  document.getElementById('questionModal').classList.remove('open');
-}
-
-function openDeleteModal(id) {
-  state.deleteTargetId = id;
-  document.getElementById('deleteModal').classList.add('open');
-}
-
-function closeDeleteModal() {
-  state.deleteTargetId = null;
-  document.getElementById('deleteModal').classList.remove('open');
-}
+function closeQuestionModal() { document.getElementById('questionModal').classList.remove('open'); }
+function openDeleteModal(id) { state.deleteTargetId = id; document.getElementById('deleteModal').classList.add('open'); }
+function closeDeleteModal() { state.deleteTargetId = null; document.getElementById('deleteModal').classList.remove('open'); }
 
 function openFlashcards() {
   const list = getFilteredQuestions();
@@ -219,7 +213,7 @@ function renderFlashcard() {
     <span class="badge badge-type">${escapeHtml(item.type)}</span>
     <span class="badge ${diffClass(item.difficulty)}">${escapeHtml(item.difficulty)}</span>
   `;
-  document.getElementById('fcQuestion').textContent = item.question;
+  document.getElementById('fcQuestion').textContent = item.given ? `${item.question}\n\n${item.given}` : item.question;
   document.getElementById('fcAnswer').textContent = item.answer;
   const formulaEl = document.getElementById('fcFormula');
   if (item.formula) {
@@ -239,31 +233,14 @@ function closeFlashcards() {
   renderQuestions();
 }
 
-document.getElementById('searchInput').addEventListener('input', e => {
-  state.search = e.target.value;
-  renderQuestions();
-});
-
-document.getElementById('filterType').addEventListener('change', e => {
-  state.type = e.target.value;
-  renderQuestions();
-});
-
-document.getElementById('filterDiff').addEventListener('change', e => {
-  state.difficulty = e.target.value;
-  renderQuestions();
-});
-
-document.getElementById('filterStatus').addEventListener('change', e => {
-  state.status = e.target.value;
-  renderQuestions();
-});
+document.getElementById('searchInput').addEventListener('input', e => { state.search = e.target.value; renderQuestions(); });
+document.getElementById('filterType').addEventListener('change', e => { state.type = e.target.value; renderQuestions(); });
+document.getElementById('filterDiff').addEventListener('change', e => { state.difficulty = e.target.value; renderQuestions(); });
+document.getElementById('filterStatus').addEventListener('change', e => { state.status = e.target.value; renderQuestions(); });
 
 document.getElementById('branchPills').addEventListener('click', e => {
   const btn = e.target.closest('.pill');
   if (!btn) return;
-  document.querySelectorAll('#branchPills .pill').forEach(p => p.classList.remove('active'));
-  btn.classList.add('active');
   state.branch = btn.dataset.branch;
   renderQuestions();
 });
@@ -271,9 +248,7 @@ document.getElementById('branchPills').addEventListener('click', e => {
 document.getElementById('btnToggleAllAnswers').addEventListener('click', () => {
   state.allAnswersVisible = !state.allAnswersVisible;
   if (!state.allAnswersVisible) state.expandedIds.clear();
-  document.getElementById('btnToggleAllAnswers').textContent = state.allAnswersVisible
-    ? 'إخفاء جميع الإجابات'
-    : 'إظهار جميع الإجابات';
+  document.getElementById('btnToggleAllAnswers').textContent = state.allAnswersVisible ? 'إخفاء جميع الإجابات' : 'إظهار جميع الإجابات';
   renderQuestions();
 });
 
@@ -287,9 +262,6 @@ document.getElementById('btnResetFilters').addEventListener('click', () => {
   document.getElementById('filterType').value = 'all';
   document.getElementById('filterDiff').value = 'all';
   document.getElementById('filterStatus').value = 'all';
-  document.querySelectorAll('#branchPills .pill').forEach(p => {
-    p.classList.toggle('active', p.dataset.branch === 'all');
-  });
   renderQuestions();
 });
 
@@ -304,11 +276,8 @@ document.getElementById('questionsList').addEventListener('click', e => {
 
   const action = actionBtn.dataset.action;
   if (action === 'toggle-answer') {
-    if (state.expandedIds.has(id)) {
-      state.expandedIds.delete(id);
-    } else {
-      state.expandedIds.add(id);
-    }
+    if (state.expandedIds.has(id)) state.expandedIds.delete(id);
+    else state.expandedIds.add(id);
     renderQuestions();
   } else if (action === 'bookmark') {
     item.bookmarked = !item.bookmarked;
@@ -344,7 +313,7 @@ document.getElementById('questionForm').addEventListener('submit', e => {
   const payload = {
     question,
     answer,
-    branch: document.getElementById('inputBranch').value,
+    branch: document.getElementById('inputBranch').value.trim() || 'درس جديد',
     type: document.getElementById('inputType').value,
     difficulty: document.getElementById('inputDifficulty').value,
     formula: document.getElementById('inputFormula').value.trim()
@@ -385,10 +354,7 @@ document.getElementById('btnConfirmDelete').addEventListener('click', () => {
 
 document.getElementById('btnFlashcards').addEventListener('click', openFlashcards);
 document.getElementById('btnCloseFc').addEventListener('click', closeFlashcards);
-document.getElementById('btnFcReveal').addEventListener('click', () => {
-  state.fcRevealed = !state.fcRevealed;
-  renderFlashcard();
-});
+document.getElementById('btnFcReveal').addEventListener('click', () => { state.fcRevealed = !state.fcRevealed; renderFlashcard(); });
 document.getElementById('btnFcNext').addEventListener('click', () => {
   if (state.fcList.length === 0) return;
   state.fcIndex = (state.fcIndex + 1) % state.fcList.length;
@@ -430,9 +396,7 @@ document.getElementById('btnExport').addEventListener('click', () => {
   showToast('تم تصدير ملف الأسئلة بصيغة JSON');
 });
 
-document.getElementById('btnImport').addEventListener('click', () => {
-  document.getElementById('fileImport').click();
-});
+document.getElementById('btnImport').addEventListener('click', () => document.getElementById('fileImport').click());
 
 document.getElementById('fileImport').addEventListener('change', e => {
   const file = e.target.files[0];
@@ -444,9 +408,10 @@ document.getElementById('fileImport').addEventListener('change', e => {
       if (!Array.isArray(imported)) throw new Error('Invalid');
       const valid = imported.filter(x => x && x.question && x.answer).map((x, idx) => ({
         id: x.id || ('imp-' + Date.now() + '-' + idx),
-        branch: x.branch || 'الميكانيكا',
-        type: x.type || 'تعليل',
+        branch: x.branch || 'الدرس الأول: كمية الحركة والدفع',
+        type: x.type || 'تعريف',
         difficulty: x.difficulty || 'متوسط',
+        given: x.given ? String(x.given) : '',
         question: String(x.question),
         answer: String(x.answer),
         formula: x.formula ? String(x.formula) : '',

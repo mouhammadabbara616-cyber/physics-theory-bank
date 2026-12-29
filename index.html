@@ -16,7 +16,7 @@
         <div class="brand-icon">Φ</div>
         <div>
           <h1>بنك أسئلة الفيزياء النظرية</h1>
-          <p>منصتك الشاملة لتنظيم وحفظ ومراجعة الأسئلة النظرية</p>
+          <p>مرتّبة حسب الدروس مع الاستنتاجات والعلاقات الرياضية</p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -60,15 +60,15 @@
           type="search"
           id="searchInput"
           class="search-input"
-          placeholder="ابحث في الأسئلة أو الإجابات أو القوانين..."
+          placeholder="ابحث في الأسئلة أو الاستنتاجات أو القوانين..."
         />
         <select id="filterType" class="select-input" aria-label="نوع السؤال">
           <option value="all">كل الأنواع</option>
-          <option value="تعليل">تعليل / فسر علمياً</option>
-          <option value="تعريف">تعريفات ومفاهيم</option>
-          <option value="قانون">قوانين ومبادئ</option>
-          <option value="مقارنة">مقارنات</option>
-          <option value="ماذا يحدث">ماذا يحدث عند...</option>
+          <option value="تعريف">تعريفات وعناصر</option>
+          <option value="استنتاج">استنتاجات وعلاقات</option>
+          <option value="سؤال فحص">سؤال فحص</option>
+          <option value="تعليل">تعليل / متى</option>
+          <option value="قانون">قوانين ومدلول الرموز</option>
         </select>
         <select id="filterDiff" class="select-input" aria-label="مستوى الصعوبة">
           <option value="all">كل المستويات</option>
@@ -84,14 +84,7 @@
         </select>
       </div>
 
-      <div class="branch-pills" id="branchPills">
-        <button class="pill active" data-branch="all">الكل</button>
-        <button class="pill" data-branch="الميكانيكا">الميكانيكا</button>
-        <button class="pill" data-branch="الكهرباء والمغناطيسية">الكهرباء والمغناطيسية</button>
-        <button class="pill" data-branch="الموجات والبصريات">الموجات والبصريات</button>
-        <button class="pill" data-branch="الديناميكا الحرارية">الديناميكا الحرارية</button>
-        <button class="pill" data-branch="الفيزياء الحديثة والنووية">الفيزياء الحديثة والنووية</button>
-      </div>
+      <div class="branch-pills" id="branchPills"></div>
 
       <div class="toolbar-row">
         <span class="results-count" id="resultsCount">عرض 0 سؤال</span>
@@ -105,7 +98,6 @@
     <section class="questions-list" id="questionsList" aria-live="polite"></section>
   </main>
 
-  <!-- Add / Edit Question Modal -->
   <div class="modal-backdrop" id="questionModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
       <div class="modal-header">
@@ -118,33 +110,33 @@
 
         <div class="form-group">
           <label for="inputQuestion">نص السؤال النظري *</label>
-          <textarea id="inputQuestion" class="form-control" placeholder="مثال: علل: تزداد مقاومة الموصل الفلزي بارتفاع درجة حرارته؟"></textarea>
+          <textarea id="inputQuestion" class="form-control" placeholder="اكتب نص السؤال هنا..."></textarea>
         </div>
 
         <div class="form-group">
-          <label for="inputAnswer">الإجابة النموذجية *</label>
-          <textarea id="inputAnswer" class="form-control" placeholder="اكتب التفسير أو الإجابة العلمية الكاملة هنا..."></textarea>
+          <label for="inputAnswer">الإجابة النموذجية / خطوات الاستنتاج *</label>
+          <textarea id="inputAnswer" class="form-control" placeholder="اكتب الإجابة أو خطوات الاستنتاج هنا..."></textarea>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="inputBranch">القسم الفيزيائي</label>
-            <select id="inputBranch" class="form-control">
-              <option value="الميكانيكا">الميكانيكا</option>
-              <option value="الكهرباء والمغناطيسية">الكهرباء والمغناطيسية</option>
-              <option value="الموجات والبصريات">الموجات والبصريات</option>
-              <option value="الديناميكا الحرارية">الديناميكا الحرارية</option>
-              <option value="الفيزياء الحديثة والنووية">الفيزياء الحديثة والنووية</option>
-            </select>
+            <label for="inputBranch">الدرس</label>
+            <input type="text" id="inputBranch" class="form-control" list="lessonOptions" value="الدرس الأول: كمية الحركة والدفع" />
+            <datalist id="lessonOptions">
+              <option value="الدرس الأول: كمية الحركة والدفع"></option>
+              <option value="الدرس الثاني: حركة القذيفة"></option>
+              <option value="الدرس الثالث"></option>
+              <option value="الدرس الرابع"></option>
+            </datalist>
           </div>
           <div class="form-group">
             <label for="inputType">نوع السؤال</label>
             <select id="inputType" class="form-control">
-              <option value="تعليل">تعليل</option>
               <option value="تعريف">تعريف</option>
+              <option value="استنتاج">استنتاج</option>
+              <option value="سؤال فحص">سؤال فحص</option>
               <option value="قانون">قانون</option>
-              <option value="مقارنة">مقارنة</option>
-              <option value="ماذا يحدث">ماذا يحدث</option>
+              <option value="تعليل">تعليل</option>
             </select>
           </div>
           <div class="form-group">
@@ -158,8 +150,8 @@
         </div>
 
         <div class="form-group">
-          <label for="inputFormula">القانون أو العلاقة الرياضية المرتبطة (اختياري)</label>
-          <input type="text" id="inputFormula" class="form-control" dir="ltr" placeholder="e.g., F = m · a  or  E = h · f" />
+          <label for="inputFormula">العلاقات الرياضية / المعادلات (اختياري)</label>
+          <textarea id="inputFormula" class="form-control" dir="ltr" style="min-height:65px;" placeholder="e.g., P = m · v"></textarea>
         </div>
 
         <div class="modal-actions">
@@ -170,7 +162,6 @@
     </div>
   </div>
 
-  <!-- Delete Confirm Modal -->
   <div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
     <div class="modal" style="max-width: 420px;">
       <div class="modal-header">
@@ -185,9 +176,8 @@
     </div>
   </div>
 
-  <!-- Flashcard Modal -->
   <div class="modal-backdrop" id="flashcardModal" role="dialog" aria-modal="true" aria-labelledby="fcTitle">
-    <div class="modal" style="max-width: 640px;">
+    <div class="modal" style="max-width: 660px;">
       <div class="modal-header">
         <h2 id="fcTitle">وضع المراجعة السريعة (<span id="fcCounter">1 / 1</span>)</h2>
         <button class="btn btn-ghost btn-sm" id="btnCloseFc" aria-label="إغلاق">✕</button>
